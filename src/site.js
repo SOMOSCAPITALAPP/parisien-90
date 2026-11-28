@@ -1,7 +1,7 @@
 import { inject, track } from "@vercel/analytics";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import { initGoogleAnalytics, trackGoogleAnalyticsEvent } from "./google-analytics.js";
-import { calendarWatchSources, currentPlayerProfiles, legendProfiles, newsFeed, newsMeta, psgSchedule2627, seasonSquads } from "./site-data.js";
+import { formatBrazilFixtureTime, calendarWatchSources, currentPlayerProfiles, legendProfiles, newsFeed, newsMeta, psgSchedule2627, seasonSquads } from "./site-data.js";
 
 inject({ framework: "vite" });
 injectSpeedInsights({ framework: "vite" });
@@ -928,7 +928,7 @@ const createFixtureCard = (fixture, locale = "fr-FR") => {
       }
     </div>
     <div class="match-meta">
-      <strong>${escapeHTML(translateCalendarValue(fixture.time, locale))}</strong>
+      <strong>${escapeHTML(translateCalendarValue(locale === "pt-BR" ? formatBrazilFixtureTime(fixture) : fixture.time, locale))}</strong>
       <span>${escapeHTML(translateCalendarValue(fixture.status, locale))}</span>
     </div>
   `;

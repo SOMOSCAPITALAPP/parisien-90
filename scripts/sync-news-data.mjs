@@ -7,7 +7,7 @@ import { brNewsTranslations20261008 } from "../src/br-news-translations-2026-10-
 import { brNewsTranslations20261007 } from "../src/br-news-translations-2026-10-07.js";
 import { generatedBrStoryTranslations } from "../src/generated-br-story-translations.js";
 import { editorialArticles, editorialArticlesMeta } from "../src/editorial-articles.js";
-import { calendarWatchSources, currentPlayerProfiles, legendProfiles, newsFeed, newsMeta, psgSchedule2627, staffProfiles } from "../src/site-data.js";
+import { formatBrazilFixtureTime, calendarWatchSources, currentPlayerProfiles, legendProfiles, newsFeed, newsMeta, psgSchedule2627, staffProfiles } from "../src/site-data.js";
 import { articleVisualPath, generateEditorialVisuals } from "./generate-editorial-visuals.mjs";
 
 const siteUrl = "https://parisien90.com";
@@ -2834,9 +2834,9 @@ const makeBrazilPages = (allTimePlayerIndex) => {
   const nextMatchLabel = nextFixture
     ? `${brShortTeamName(nextFixture.home)} x ${brShortTeamName(nextFixture.away)}`
     : "próximo jogo do PSG";
-  const nextMatchDateTime = nextFixture
-    ? `${nextFixture.isoDate}T${nextFixture.time === "À confirmer" ? "00:00" : nextFixture.time}:00`
-    : null;
+  const brFixtureDateTime = (fixture) =>
+    fixture.kickoffISO || `${fixture.isoDate}T${fixture.time === "À confirmer" ? "00:00" : fixture.time}:00`;
+  const nextMatchDateTime = nextFixture ? brFixtureDateTime(nextFixture) : null;
   const playerIds = ["marquinhos", "lucas-beraldo", "ousmane-dembele", "vitinha", "joao-neves", "desire-doue", "khvicha-kvaratskhelia", "warren-zaire-emery"];
   const currentPlayers = playerIds
     .map((id) => currentPlayerProfiles.find((profile) => profile.id === id))
@@ -2876,7 +2876,7 @@ const makeBrazilPages = (allTimePlayerIndex) => {
     .map(
       (fixture) => `<article class="match-card">
           <div class="item-tags"><span>${escapeHTML(brCompetitionLabel(fixture.competition))}</span><span>${escapeHTML(brPlaceLabel(fixture.place))}</span></div>
-          <time datetime="${escapeHTML(`${fixture.isoDate}T${fixture.time === "À confirmer" ? "00:00" : fixture.time}:00`)}">${escapeHTML(brDateLabel(fixture.dateLabel))} · ${escapeHTML(brStatusLabel(fixture.time))}</time>
+          <time datetime="${escapeHTML(brFixtureDateTime(fixture))}">${escapeHTML(brDateLabel(fixture.dateLabel))} · ${escapeHTML(brStatusLabel(formatBrazilFixtureTime(fixture)))}</time>
           <h3>${escapeHTML(fixture.home)} x ${escapeHTML(fixture.away)}</h3>
           <p>${escapeHTML(fixture.venue)} - ${escapeHTML(brStatusLabel(fixture.status))}</p>
         </article>`
@@ -3150,7 +3150,7 @@ const makeBrazilPages = (allTimePlayerIndex) => {
       frPath: "/calendrier-psg/",
       jsonLd: brCalendarJsonLd,
       body: `<section class="page-hero"><span class="section-kicker">Calendário PSG</span><h1>Calendário PSG 2026-2027 em português do Brasil</h1><p>Todos os jogos de Paris na temporada: Ligue 1, Liga dos Campeões, amistosos, Supercopa, Trophée des Champions e Copa da França com status claro, filtros e fontes.</p></section>
-      ${nextFixture ? `<section class="content-section next-match-answer" itemscope itemtype="https://schema.org/SportsEvent"><span class="section-kicker">Próximo jogo do PSG</span><h2 itemprop="name">${escapeHTML(nextMatchLabel)}</h2><p><strong><time itemprop="startDate" datetime="${escapeHTML(nextMatchDateTime)}">${escapeHTML(brDateLabel(nextFixture.dateLabel))} · ${escapeHTML(brStatusLabel(nextFixture.time))}</time></strong> · <span itemprop="description">${escapeHTML(brCompetitionLabel(nextFixture.competition))}</span> · <span itemprop="location">${escapeHTML(nextFixture.venue)}</span></p><p>${escapeHTML(brPlaceLabel(nextFixture.place))}. Horário e programação sujeitos à confirmação das autoridades esportivas e dos clubes.</p></section>` : ""}
+      ${nextFixture ? `<section class="content-section next-match-answer" itemscope itemtype="https://schema.org/SportsEvent"><span class="section-kicker">Próximo jogo do PSG</span><h2 itemprop="name">${escapeHTML(nextMatchLabel)}</h2><p><strong><time itemprop="startDate" datetime="${escapeHTML(nextMatchDateTime)}">${escapeHTML(brDateLabel(nextFixture.dateLabel))} · ${escapeHTML(brStatusLabel(formatBrazilFixtureTime(nextFixture)))}</time></strong> · <span itemprop="description">${escapeHTML(brCompetitionLabel(nextFixture.competition))}</span> · <span itemprop="location">${escapeHTML(nextFixture.venue)}</span></p><p>${escapeHTML(brPlaceLabel(nextFixture.place))}. Horário e programação sujeitos à confirmação das autoridades esportivas e dos clubes.</p></section>` : ""}
       <section class="signal-strip" aria-label="Resumo calendário PSG Brasil"><article class="signal-card"><span>Total de jogos</span><strong>${escapeHTML(psgSchedule2627.length)}</strong></article><article class="signal-card tone-red"><span>Liga dos Campeões</span><strong>${escapeHTML(championsLeagueFixtures.length)}</strong></article><article class="signal-card tone-green"><span>Copa da França</span><strong>${escapeHTML(frenchCupFixtures.length)}</strong></article><article class="signal-card"><span>No Parc</span><strong>${escapeHTML(homeFixtures.length)}</strong></article></section>
       <section class="content-section"><span class="section-kicker">Guia do torcedor</span><h2>O calendário do PSG muda a leitura da temporada</h2><p>Para quem acompanha o PSG do Brasil, a agenda não é uma tabela fria. Ela mostra quando Paris precisa rodar o elenco, quando a Champions aperta, quando os brasileiros do grupo entram em noites grandes e quando uma sequência pode transformar uma vitória em obrigação.</p><p>A página separa amistosos, Ligue 1, Liga dos Campeões e Copa da França. Quando uma data ainda depende de sorteio, qualificação ou confirmação de horário, o status aparece com prudência para evitar confusão.</p><div class="topic-grid"><a class="topic-card" href="/br/noticias-psg/psg-ligue-champions-calendrier-phase-ligue-uefa-2026/"><span>Europa</span><h3>Liga dos Campeões PSG</h3><p>O caminho europeu de Paris com City, Barcelona, Roma, Aston Villa e Galatasaray.</p></a><a class="topic-card" href="/br/jogadores-psg/marquinhos/"><span>Brasil</span><h3>Marquinhos PSG</h3><p>O capitão brasileiro como termômetro das grandes noites de Paris.</p></a><a class="topic-card" href="/br/mercado-psg/"><span>Elenco</span><h3>Mercado e rotação</h3><p>A agenda explica por que profundidade e concorrência importam tanto.</p></a></div></section>
       <section class="content-section"><div class="section-heading"><div><span class="section-kicker">Horário de Brasília</span><h2>Que horas joga o PSG no Brasil?</h2></div><a class="primary-action compact-action" href="/br/dossies-psg/que-horas-joga-psg-brasil-horario-brasilia/">Abrir o guia</a></div><p>Paris e Brasília não mantêm a mesma diferença durante toda a temporada. O guia explica a conversão, os fusos brasileiros e o cuidado necessário com horários ainda sujeitos a confirmação.</p></section>
