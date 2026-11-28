@@ -510,7 +510,7 @@ const makeArticlePage = (item) => {
 const makeEditorialArticlePage = (item) => {
   const path = editorialPath(item);
   const url = editorialUrl(item);
-  const dateTime = `${item.date}T${String(item.time || "09:00").padStart(5, "0")}:00+02:00`;
+  const dateTime = item.dateTime || `${item.date}T${String(item.time || "09:00").padStart(5, "0")}:00+02:00`;
   const socialImage = articleImage(item);
   const sourceItems = (item.sources || []).map((source) => ({
     "@type": "CreativeWork",
@@ -718,7 +718,7 @@ const makeEditorialIndexPage = () => {
   const cards = editorialArticles
     .map(
       (item) => `<article class="news-card" data-share-title="${escapeHTML(item.title)}" data-share-url="${escapeHTML(editorialPath(item))}">
-            <time class="news-date" datetime="${escapeHTML(`${item.date}T${item.time}:00+02:00`)}">${escapeHTML(item.dateLabel)} · ${escapeHTML(item.time)}</time>
+            <time class="news-date" datetime="${escapeHTML(item.dateTime || `${item.date}T${item.time}:00+02:00`)}">${escapeHTML(item.dateLabel)} · ${escapeHTML(item.time)}</time>
             <div class="news-topline"><span>${escapeHTML(item.category)}</span><strong>${escapeHTML(item.angle)}</strong></div>
             <h3><a href="${escapeHTML(editorialPath(item))}">${escapeHTML(item.title)}</a></h3>
             <p>${escapeHTML(item.deck)}</p>
@@ -2292,7 +2292,7 @@ const makeBrEditorialCard = (rawItem, context) => {
   const item = hydrateBrEditorialArticle(rawItem, context);
   const path = brEditorialPath(item);
   return `<article class="news-card" data-share-title="${escapeHTML(item.title)}" data-share-url="${escapeHTML(path)}">
-          <time class="news-date" datetime="${escapeHTML(`${item.date}T${item.time}:00+02:00`)}">${escapeHTML(item.dateLabel)} · ${escapeHTML(item.time)}</time>
+          <time class="news-date" datetime="${escapeHTML(item.dateTime || `${item.date}T${item.time}:00+02:00`)}">${escapeHTML(item.dateLabel)} · ${escapeHTML(item.time)}</time>
           <div class="news-topline"><span>${escapeHTML(item.category)}</span><strong>${escapeHTML(item.angle)}</strong></div>
           <h3><a href="${escapeHTML(path)}">${escapeHTML(item.title)}</a></h3>
           <p>${escapeHTML(item.deck)}</p>
@@ -2304,7 +2304,7 @@ const makeBrEditorialArticlePage = (rawItem, context) => {
   const item = hydrateBrEditorialArticle(rawItem, context);
   const path = brEditorialPath(item);
   const url = brEditorialUrl(item);
-  const dateTime = `${item.date}T${item.time}:00+02:00`;
+  const dateTime = item.dateTime || `${item.date}T${item.time}:00+02:00`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -2555,7 +2555,7 @@ const makeBrNewsArticlePage = (story) => {
   return makeBrPage({ path, title, description, active: "noticias", frPath, body, jsonLd, socialImage: articleImage(item) });
 };
 
-const makeBrNewsIndexPage = (stories) => {
+const makeBrNewsIndexPage = (stories, context) => {
   const path = "/br/noticias-psg/";
   const title = "Notícias PSG em português do Brasil | Parisien 90 Brasil";
   const description = "Notícias do PSG em português do Brasil: mercado, jogos, elenco, Liga dos Campeões, fontes citadas e leitura editorial.";
@@ -2579,16 +2579,18 @@ const makeBrNewsIndexPage = (stories) => {
     about: { "@type": "SportsTeam", name: "Paris Saint-Germain" },
     publisher: { "@type": "NewsMediaOrganization", name: "Parisien 90", url: siteUrl }
   };
+  const originalCards = brEditorialArticles.slice(0, 3).map((item) => makeBrEditorialCard(item, context)).join("\n");
   const body = `<section class="page-hero"><span class="section-kicker">Notícias PSG</span><h1>Notícias do PSG em português do Brasil</h1><p>Os principais sinais sobre Paris, reescritos para o leitor brasileiro: fonte, data, hora, contexto e impacto no time.</p></section>
+      <section class="content-section"><div class="section-heading"><div><span class="section-kicker">Redação Brasil</span><h2>Últimos dossiês originais</h2></div><a class="primary-action compact-action" href="/br/dossies-psg/">Ver todos</a></div><div class="hot-grid">${originalCards}</div></section>
       <section class="content-section"><div class="section-heading"><div><span class="section-kicker">Atualidade</span><h2>Últimas notícias traduzidas</h2></div><span class="freshness">${escapeHTML(brDateLabel(newsMeta.displayDate))} · ${escapeHTML(newsMeta.displayTime)}</span></div><div class="hot-grid">${cards}</div></section>`;
 
   return { path, url: `${siteUrl}${path}`, type: "br-news-index", html: makeBrPage({ path, title, description, active: "noticias", frPath: "/actualite-psg/", body, jsonLd }) };
 };
 
-const makeBrNewsPages = () => {
+const makeBrNewsPages = (context) => {
   const stories = getBrLatestStories();
   return [
-    makeBrNewsIndexPage(stories),
+    makeBrNewsIndexPage(stories, context),
     ...stories.map((story) => ({
       path: brItemPath(story.item),
       url: brItemUrl(story.item),
@@ -3297,7 +3299,7 @@ const editorialPayload = {
     date: item.date,
     dateLabel: item.dateLabel,
     time: item.time,
-    dateTime: `${item.date}T${item.time}:00+02:00`,
+    dateTime: item.dateTime || `${item.date}T${item.time}:00+02:00`,
     headline: item.title,
     summary: item.deck,
     internalUrl: editorialUrl(item),
@@ -3322,6 +3324,23 @@ await Promise.all(
 await rm(dossiersDir, { recursive: true, force: true });
 await mkdir(dossiersDir, { recursive: true });
 await writeFile(new URL("index.html", dossiersDir), makeEditorialIndexPage(), "utf8");
+
+const latestEditorial = editorialArticles[0];
+if (latestEditorial) {
+  const start = "<!-- P90:recent-editorial:start -->";
+  const end = "<!-- P90:recent-editorial:end -->";
+  const excerpt = `<aside class="news-card"><div class="news-topline"><span>Dossier de la rédaction</span><time datetime="${escapeHTML(latestEditorial.dateTime || latestEditorial.date)}">${escapeHTML(latestEditorial.dateLabel)}</time></div><h2><a href="${escapeHTML(editorialPath(latestEditorial))}">${escapeHTML(latestEditorial.title)}</a></h2><p>${escapeHTML(latestEditorial.deck)}</p></aside>`;
+  for (const relativePath of ["../index.html", "../actualite-psg/index.html"]) {
+    const page = new URL(relativePath, import.meta.url);
+    const html = await readFile(page, "utf8");
+    const from = html.indexOf(start);
+    const to = html.indexOf(end, from + start.length);
+    if (from < 0 || to < 0) throw new Error(`Repères du dossier éditorial manquants : ${relativePath}`);
+    const rendered = html.slice(0, from + start.length) + "\n      " + excerpt + "\n      " + html.slice(to);
+    await writeFile(page, rendered, "utf8");
+  }
+}
+
 
 await Promise.all(
   editorialArticles.map(async (item) => {
@@ -3374,7 +3393,7 @@ await Promise.all(
 await writeFile(new URL("index.html", legendsDir), makeAllTimePlayersPage(allTimePlayerIndex), "utf8");
 
 const brazilProfilePages = makeBrazilProfilePages();
-const brazilNewsPages = makeBrNewsPages();
+const brazilNewsPages = makeBrNewsPages({ brazilianCount: allTimeBrazilianCount });
 const brazilEditorialPages = makeBrEditorialPages({ brazilianCount: allTimeBrazilianCount });
 const brazilPages = [...makeBrazilPages(allTimePlayerIndex), ...brazilProfilePages, ...brazilNewsPages, ...brazilEditorialPages];
 await rm(brDir, { recursive: true, force: true });
@@ -3494,7 +3513,7 @@ aiIndex.brazilEditorial = brEditorialArticles.map((rawItem) => {
     title: item.title,
     category: item.category,
     angle: item.angle,
-    dateTime: `${item.date}T${item.time}:00+02:00`,
+    dateTime: item.dateTime || `${item.date}T${item.time}:00+02:00`,
     language: "pt-BR",
     url: brEditorialUrl(item),
     summary: item.deck,
@@ -3526,7 +3545,7 @@ aiIndex.editorialArticles = editorialArticles.slice(0, 20).map((item) => ({
   title: item.title,
   category: item.category,
   angle: item.angle,
-  dateTime: `${item.date}T${item.time}:00+02:00`,
+  dateTime: item.dateTime || `${item.date}T${item.time}:00+02:00`,
   url: editorialUrl(item),
   summary: item.deck,
   keywords: item.keywords,
@@ -3695,7 +3714,7 @@ const brAiIndex = {
       title: item.title,
       summary: item.deck,
       category: item.category,
-      dateTime: `${item.date}T${item.time}:00+02:00`,
+      dateTime: item.dateTime || `${item.date}T${item.time}:00+02:00`,
       url: brEditorialUrl(item),
       topics: item.keywords,
       sources: item.sources

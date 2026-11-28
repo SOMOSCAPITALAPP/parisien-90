@@ -12,7 +12,8 @@
     "watch:rumors": "node scripts/crawl-rumor-watch.mjs",
     "editorial:plan": "node scripts/daily-editorial-plan.mjs",
     "seo:gsc": "node scripts/fetch-gsc-report.mjs",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "editorial:check": "node scripts/check-editorial-edition.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

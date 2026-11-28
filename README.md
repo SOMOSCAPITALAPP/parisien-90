@@ -43,3 +43,16 @@ npm run build
   - `GSC_SITE_URL` (ex. `https://parisien90.com/`)
   - `GSC_SERVICE_ACCOUNT_JSON` (objet JSON du compte de service **ou** `GSC_SERVICE_ACCOUNT_EMAIL` + `GSC_PRIVATE_KEY`)
   - `CRON_SECRET` (pour déclencher depuis Vercel Cron)
+
+## Édition quotidienne FR et BR
+
+Déposer les articles originaux et sourcés dans les modules éditoriaux FR et BR
+de `src/` et les ajouter à leurs index (`editorial-articles.js` et
+`br-editorial-articles.js`). Le déploiement Vercel sur `main` génère les dossiers
+publics. Le contrôle GitHub Actions de 06h30 (Europe/Paris) n’exige pas un démarrage
+à la minute exacte. Il prépare le plan, signale une langue manquante sans publier
+de remplissage et vérifie les pages construites et déployées si les deux éditions
+sont présentes. Il n’écrit ni ne publie d’articles.
+
+`EDITORIAL_DATE=2026-11-28 npm run editorial:check -- --built` contrôle une
+édition donnée après `npm run build`. Ajouter `--live` pour contrôler le site public.

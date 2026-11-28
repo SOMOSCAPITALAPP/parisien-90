@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 const ROOT = new URL("../", import.meta.url);
 const TEAM_FILE = new URL("data/editorial-team.json", ROOT);
@@ -9,7 +9,7 @@ const team = JSON.parse(await readFile(TEAM_FILE, "utf8"));
 const rumorSources = JSON.parse(await readFile(RUMOR_SOURCES_FILE, "utf8"));
 
 const now = new Date();
-const parisDate = new Intl.DateTimeFormat("fr-CA", {
+const parisDate = process.env.EDITORIAL_DATE || new Intl.DateTimeFormat("fr-CA", {
   timeZone: "Europe/Paris",
   year: "numeric",
   month: "2-digit",
@@ -71,4 +71,8 @@ const plan = {
 };
 
 await writeFile(OUTPUT_FILE, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const list = assignments.map(({ coverage, brief }) => `- **${coverage}** : ${brief}`).join("\n");
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Plan éditorial FR / BR · ${parisDate}\n\n${list}\n\n`);
+}
 console.log(`Daily editorial plan ready: ${assignments.length} assignments for ${parisDate}.`);

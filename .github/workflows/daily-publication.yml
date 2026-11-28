@@ -1,74 +1,44 @@
-name: Publish daily PSG edition
+name: Check daily PSG edition
 
 on:
   schedule:
-    # Europe/Paris switches between UTC+1 and UTC+2. The script publishes only at 06:30 Paris time.
-    - cron: "30 4 * * *"
-    - cron: "30 5 * * *"
+    - cron: '30 6 * * *'
+      timezone: Europe/Paris
   workflow_dispatch:
     inputs:
-      force:
-        description: "Publish outside the two scheduled Paris windows"
+      editorial_date:
+        description: "Date de l’édition (AAAA-MM-JJ, heure de Paris ; aujourd’hui par défaut)"
         required: false
-        type: boolean
-        default: false
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: parisien90-daily-publication
+  group: parisien90-daily-edition
   cancel-in-progress: false
 
 jobs:
-  publish:
+  publication:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      EDITORIAL_DATE: ${{ inputs.editorial_date }}
     steps:
-      - name: Check the Paris publishing window
-        id: window
-        env:
-          FORCE: ${{ inputs.force }}
-        run: |
-          paris_time="$(TZ=Europe/Paris date +%H:%M)"
-          if [ "$FORCE" = "true" ] || [ "$paris_time" = "06:30" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "No publication due at $paris_time Europe/Paris."
-          fi
-
       - uses: actions/checkout@v4
-        if: steps.window.outputs.publish == 'true'
         with:
-          ref: main
-
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        if: steps.window.outputs.publish == 'true'
         with:
           node-version: 24
           cache: npm
-
-      - if: steps.window.outputs.publish == 'true'
-        run: npm ci
-      - if: steps.window.outputs.publish == 'true'
-        run: npm run watch:rumors
-      - if: steps.window.outputs.publish == 'true'
-        run: npm run editorial:plan
-      - if: steps.window.outputs.publish == 'true'
-        run: npm run editorial:publish -- ${{ inputs.force && '--force' || '' }}
-      - if: steps.window.outputs.publish == 'true'
-        run: npm run build
-
-      - name: Commit and publish the validated edition
-        if: steps.window.outputs.publish == 'true'
+      - name: Préparer le plan et vérifier les articles FR et BR
         run: |
-          if git diff --quiet; then
-            echo "No edition was due in this UTC window."
-            exit 0
-          fi
-          git config user.name "Parisien 90 Editorial"
-          git config user.email "editorial-bot@parisien90.com"
-          git add -A
-          git commit -m "Publie l'edition PSG quotidienne"
-          git push origin HEAD:main
+          npm run editorial:plan
+          npm run editorial:check
+      - name: Construire les deux éditions
+        run: |
+          npm ci
+          npm run build
+      - name: Vérifier les dossiers construits et publiés
+        run: npm run editorial:check -- --built --live
