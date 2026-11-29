@@ -120,6 +120,23 @@ const parisOffset = (date, time = "00:00") => {
   return offset?.replace("GMT", "") || "+00:00";
 };
 
+// Calendar freshness follows the French match day, not the translation/feed date.
+const calendarNow = new Date();
+const parisMatchDate = (instant) => new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit"
+}).format(instant);
+const fixtureStartDate = (fixture) => fixture.kickoffISO ||
+  (/^\d{2}:\d{2}$/.test(fixture.time)
+    ? `${fixture.isoDate}T${fixture.time}:00${parisOffset(fixture.isoDate, fixture.time)}`
+    : fixture.isoDate);
+const upcomingCalendarFixtures = psgSchedule2627
+  .filter((fixture) => !String(fixture.status || "").startsWith("Terminé"))
+  .filter((fixture) => {
+    const start = fixtureStartDate(fixture);
+    return start.includes("T") ? Date.parse(start) > calendarNow.getTime() : fixture.isoDate >= parisMatchDate(calendarNow);
+  })
+  .sort((a, b) => fixtureStartDate(a).localeCompare(fixtureStartDate(b)));
+
 const itemDate = (item) => {
   const date = item.date || currentDate;
   const [hour = "00", minute = "00"] = String(item.time).split(":");
@@ -230,10 +247,17 @@ const freshnessSummary = publishedNewsFeed
   .join(" ; ");
 
 const syncCalendarQuickAnswer = async () => {
-  const nextFixture = psgSchedule2627.find(
-    (fixture) => fixture.isoDate >= currentDate && !String(fixture.status || "").startsWith("Terminé")
-  );
-  if (!nextFixture) return;
+  const nextFixture = upcomingCalendarFixtures[0];
+  if (!nextFixture) {
+    const calendarPage = await readFile(calendarPagePath, "utf8");
+    const description = "Calendrier, résultats et horaires du PSG en Ligue 1, Ligue des champions et Coupe de France.";
+    await writeFile(calendarPagePath, calendarPage
+      .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/, `$1${description}`)
+      .replace(/(<meta property="og:description" content=")[^"]*/, `$1${description}`)
+      .replace(/<!-- CALENDAR_QUICK_ANSWER:START -->[\s\S]*?<!-- CALENDAR_QUICK_ANSWER:END -->/,
+        "<!-- CALENDAR_QUICK_ANSWER:START --><!-- CALENDAR_QUICK_ANSWER:END -->"), "utf8");
+    return;
+  }
 
   const dayLabel = `${nextFixture.day.charAt(0).toUpperCase()}${nextFixture.day.slice(1)}`;
   const timeLabel = nextFixture.time === "À confirmer" ? "horaire à confirmer" : `${nextFixture.time}`;
@@ -241,8 +265,7 @@ const syncCalendarQuickAnswer = async () => {
   const matchLabel = `${shortTeamName(nextFixture.home)} - ${shortTeamName(nextFixture.away)}`;
   const calendarTitle = "Calendrier PSG 2026-2027 : prochain match, résultats et horaires";
   const calendarDescription = `Prochain match du PSG : ${matchLabel}, ${nextFixture.day} ${nextFixture.dateLabel} à ${timeLabel}. Calendrier, résultats et horaires en Ligue 1, Ligue des champions et Coupe de France.`;
-  const fixtureTime = nextFixture.time === "À confirmer" ? "00:00" : nextFixture.time;
-  const startDate = `${nextFixture.isoDate}T${fixtureTime}:00${parisOffset(nextFixture.isoDate, fixtureTime)}`;
+  const startDate = fixtureStartDate(nextFixture);
   const block = `<!-- CALENDAR_QUICK_ANSWER:START -->
       <section class="calendar-quick-answer" aria-labelledby="next-psg-match-title" itemscope itemtype="https://schema.org/SportsEvent">
         <div>
@@ -2828,17 +2851,14 @@ const makeBrazilProfilePages = () => {
 
 const makeBrazilPages = (allTimePlayerIndex) => {
   const brLatest = getBrLatestStories();
-  const upcomingFixtures = psgSchedule2627
-    .filter((fixture) => fixture.isoDate >= currentDate)
-    .slice(0, 5);
+  const upcomingFixtures = upcomingCalendarFixtures.slice(0, 5);
   const nextFixture = upcomingFixtures[0];
   const brShortTeamName = (team) => team === "Paris Saint-Germain" ? "PSG" : team;
   const nextMatchLabel = nextFixture
     ? `${brShortTeamName(nextFixture.home)} x ${brShortTeamName(nextFixture.away)}`
     : "próximo jogo do PSG";
-  const brFixtureDateTime = (fixture) =>
-    fixture.kickoffISO || `${fixture.isoDate}T${fixture.time === "À confirmer" ? "00:00" : fixture.time}:00`;
-  const nextMatchDateTime = nextFixture ? brFixtureDateTime(nextFixture) : null;
+  const nextMatchDateTime = nextFixture ? fixtureStartDate(nextFixture) : null;
+  const brLead = brEditorialArticles[0];
   const playerIds = ["marquinhos", "lucas-beraldo", "ousmane-dembele", "vitinha", "joao-neves", "desire-doue", "khvicha-kvaratskhelia", "warren-zaire-emery"];
   const currentPlayers = playerIds
     .map((id) => currentPlayerProfiles.find((profile) => profile.id === id))
@@ -2878,7 +2898,7 @@ const makeBrazilPages = (allTimePlayerIndex) => {
     .map(
       (fixture) => `<article class="match-card">
           <div class="item-tags"><span>${escapeHTML(brCompetitionLabel(fixture.competition))}</span><span>${escapeHTML(brPlaceLabel(fixture.place))}</span></div>
-          <time datetime="${escapeHTML(brFixtureDateTime(fixture))}">${escapeHTML(brDateLabel(fixture.dateLabel))} · ${escapeHTML(brStatusLabel(formatBrazilFixtureTime(fixture)))}</time>
+          <time datetime="${escapeHTML(fixtureStartDate(fixture))}">${escapeHTML(brDateLabel(fixture.dateLabel))} · ${escapeHTML(brStatusLabel(formatBrazilFixtureTime(fixture)))}</time>
           <h3>${escapeHTML(fixture.home)} x ${escapeHTML(fixture.away)}</h3>
           <p>${escapeHTML(fixture.venue)} - ${escapeHTML(brStatusLabel(fixture.status))}</p>
         </article>`
@@ -3090,12 +3110,13 @@ const makeBrazilPages = (allTimePlayerIndex) => {
             <a class="secondary-action" href="/br/antigos-jogadores-psg/">Ídolos</a>
           </div>
         </div>
-        <aside class="hero-news" aria-label="Destaque Brasil">
-          <span class="section-kicker">Destaque</span>
-          <time class="news-date" datetime="${escapeHTML(brLatest[0] ? itemDateTimeISO(brLatest[0].item) : newsMeta.updatedAt)}">${escapeHTML(brLatest[0] ? `${brDateLabel(brLatest[0].item.dateLabel)} · ${brLatest[0].item.time}` : brDateLabel(newsMeta.displayDate))}</time>
-          <h2>${escapeHTML(brLatest[0]?.title || "Parisien 90 Brasil está no ar")}</h2>
-          <p>${escapeHTML(brLatest[0]?.summary || "A versão brasileira começa pelos temas mais fortes: mercado, elenco, calendário europeu, história e brasileiros do PSG.")}</p>
-        </aside>
+        ${brLead ? `<aside class="hero-news" aria-label="Destaque Brasil">
+          <span class="section-kicker">Da redação</span>
+          <time class="news-date" datetime="${escapeHTML(brLead.dateTime || brLead.date)}">${escapeHTML(brLead.dateLabel)}</time>
+          <h2><a href="${escapeHTML(brEditorialPath(brLead))}">${escapeHTML(brLead.title)}</a></h2>
+          <p>${escapeHTML(brLead.deck)}</p>
+          <a href="${escapeHTML(brEditorialPath(brLead))}">Ler o artigo</a>
+        </aside>` : ""}
       </section>
       <section class="signal-strip" aria-label="Indicadores Brasil PSG">
         <article class="signal-card"><span>Notícias no fio</span><strong>${escapeHTML(publishedNewsFeed.length)}</strong></article>
@@ -3121,14 +3142,14 @@ const makeBrazilPages = (allTimePlayerIndex) => {
         <span class="section-kicker">Respostas rápidas</span>
         <h2>O que o torcedor brasileiro quer saber sobre o PSG hoje?</h2>
         <div class="faq-list">
-          <details open><summary>Qual é o próximo jogo do PSG?</summary><p>O próximo compromisso confirmado aparece no <a href="/br/calendario-psg/">calendário do PSG</a>, com data, horário de Paris, competição, estádio e status da programação.</p></details>
+          <details open><summary>Qual é o próximo jogo do PSG?</summary><p>O próximo compromisso confirmado aparece no <a href="/br/calendario-psg/">calendário do PSG</a>, com data, horário de Brasília quando confirmado, competição, estádio e status da programação.</p></details>
           <details><summary>Quais são as últimas notícias do PSG hoje?</summary><p>A página de <a href="/br/noticias-psg/">notícias do PSG</a> reúne textos completos em português do Brasil, com data, hora, fonte e contexto.</p></details>
           <details><summary>Quem o PSG vai contratar?</summary><p>O <a href="/br/mercado-psg/">mercado da bola do PSG</a> separa contratação oficial, negociação reportada, rumor e análise de necessidade do elenco.</p></details>
           <details><summary>Quais brasileiros jogaram no PSG?</summary><p>A página <a href="/br/brasileiros-no-psg/">Brasileiros no PSG</a> reúne Raí, Ronaldinho, Neymar, Thiago Silva, Marquinhos e dezenas de outros nomes ligados a Paris.</p></details>
         </div>
       </section>
       <section class="content-section">
-        <div class="section-heading"><div><span class="section-kicker">Novo dossiê</span><h2>Brasil e PSG, uma história que prende</h2></div><a class="primary-action compact-action" href="${escapeHTML(brDossierPath)}">Ler</a></div>
+        <div class="section-heading"><div><span class="section-kicker">Dossiê histórico</span><h2>Brasil e PSG, uma história que prende</h2></div><a class="primary-action compact-action" href="${escapeHTML(brDossierPath)}">Ler</a></div>
         <div class="hot-grid">${brDossierCard}</div>
       </section>
       <section class="content-section">
@@ -3140,7 +3161,7 @@ const makeBrazilPages = (allTimePlayerIndex) => {
         <div class="hot-grid">${fixtureCards}</div>
       </section>
       <section class="content-section">
-        <div class="section-heading"><div><span class="section-kicker">Atualidade</span><h2>Notícias PSG em destaque</h2></div><span class="freshness">${escapeHTML(brDateLabel(newsMeta.displayDate))} · ${escapeHTML(newsMeta.displayTime)}</span></div>
+        <div class="section-heading"><div><span class="section-kicker">Arquivo</span><h2>Notícias traduzidas do PSG</h2></div><span class="freshness">${escapeHTML(brDateLabel(newsMeta.displayDate))} · ${escapeHTML(newsMeta.displayTime)}</span></div>
         <div class="hot-grid">${newsCards}</div>
       </section>`
     },
@@ -3330,7 +3351,16 @@ if (latestEditorial) {
   const start = "<!-- P90:recent-editorial:start -->";
   const end = "<!-- P90:recent-editorial:end -->";
   const excerpt = `<aside class="news-card"><div class="news-topline"><span>Dossier de la rédaction</span><time datetime="${escapeHTML(latestEditorial.dateTime || latestEditorial.date)}">${escapeHTML(latestEditorial.dateLabel)}</time></div><h2><a href="${escapeHTML(editorialPath(latestEditorial))}">${escapeHTML(latestEditorial.title)}</a></h2><p>${escapeHTML(latestEditorial.deck)}</p></aside>`;
-  for (const relativePath of ["../index.html", "../actualite-psg/index.html"]) {
+  const homeStart = "<!-- P90:home-lead:start -->";
+  const homeEnd = "<!-- P90:home-lead:end -->";
+  const homePage = new URL("../index.html", import.meta.url);
+  const home = await readFile(homePage, "utf8");
+  const homeFrom = home.indexOf(homeStart);
+  const homeTo = home.indexOf(homeEnd, homeFrom + homeStart.length);
+  if (homeFrom < 0 || homeTo < 0) throw new Error("Repères de la une manquants");
+  const hero = `<aside class="hero-news" aria-label="À la une"><span class="section-kicker">À la une</span><time class="news-date" datetime="${escapeHTML(latestEditorial.dateTime || latestEditorial.date)}">${escapeHTML(latestEditorial.dateLabel)}</time><h2><a href="${escapeHTML(editorialPath(latestEditorial))}">${escapeHTML(latestEditorial.title)}</a></h2><p>${escapeHTML(latestEditorial.deck)}</p><a href="${escapeHTML(editorialPath(latestEditorial))}">Lire l’article</a></aside>`;
+  await writeFile(homePage, home.slice(0, homeFrom + homeStart.length) + "\n        " + hero + "\n        " + home.slice(homeTo), "utf8");
+  for (const relativePath of ["../actualite-psg/index.html"]) {
     const page = new URL(relativePath, import.meta.url);
     const html = await readFile(page, "utf8");
     const from = html.indexOf(start);
@@ -3528,8 +3558,7 @@ aiIndex.brazilCalendar = {
   totalFixtures: psgSchedule2627.length,
   championsLeagueFixtures: psgSchedule2627.filter((fixture) => fixture.competition === "Ligue des champions").length,
   frenchCupMilestones: psgSchedule2627.filter((fixture) => fixture.competition === "Coupe de France").length,
-  nextFixtures: psgSchedule2627
-    .filter((fixture) => fixture.isoDate >= currentDate)
+  nextFixtures: upcomingCalendarFixtures
     .slice(0, 8)
     .map((fixture) => ({
       date: fixture.isoDate,
@@ -3724,8 +3753,7 @@ const brAiIndex = {
     url: `${siteUrl}/br/calendario-psg/`,
     updatedAt: newsMeta.updatedAt,
     totalFixtures: psgSchedule2627.length,
-    nextFixtures: psgSchedule2627
-      .filter((fixture) => fixture.isoDate >= currentDate)
+    nextFixtures: upcomingCalendarFixtures
       .slice(0, 8)
       .map((fixture) => ({
         date: fixture.isoDate,

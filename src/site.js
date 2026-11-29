@@ -1272,28 +1272,10 @@ const focusHashTarget = () => {
 };
 
 const initHomeNews = () => {
-  const lead = activeNewsFeed[0];
-  const leadTarget = document.querySelector("[data-home-lead]");
   const hotGrid = document.querySelector("[data-home-hot-grid]");
   const liveList = document.querySelector("[data-home-live-list]");
 
-  if (!lead || (!leadTarget && !hotGrid && !liveList)) return;
-
-  const setHomeLeadText = (selector, value) => {
-    leadTarget?.querySelector(selector) && (leadTarget.querySelector(selector).textContent = value);
-  };
-
-  if (leadTarget) {
-    const date = leadTarget.querySelector("[data-home-lead-date]");
-    if (date) {
-      date.dateTime = getNewsDateTimeISO(lead);
-      date.textContent = getNewsDateTimeLabel(lead);
-    }
-    setHomeLeadText("[data-home-lead-title]", lead.title);
-    setHomeLeadText("[data-home-lead-summary]", lead.summary);
-    setHomeLeadText("[data-home-lead-source]", `Source : ${lead.source}`);
-    setHomeLeadText("[data-home-lead-category]", lead.category);
-  }
+  if (!hotGrid && !liveList) return;
 
   const featured = activeNewsFeed.slice(0, 5);
 
