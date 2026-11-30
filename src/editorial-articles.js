@@ -1,5 +1,6 @@
 import { editorialArticles20261129 } from "./editorial-articles-2026-11-29.js";
 import { editorialArticles20261129Suite } from "./editorial-articles-2026-11-29-suite.js";
+import { editorialArticles20261130 } from "./editorial-articles-2026-11-30.js";
 import { editorialArticles20261128 } from "./editorial-articles-2026-11-28.js";
 import { editorialArticles20261010 } from "./editorial-articles-2026-10-10.js";
 import { editorialArticles20261009 } from "./editorial-articles-2026-10-09.js";
@@ -14,14 +15,15 @@ import { editorialArticles20261123 } from "./editorial-articles-2026-11-23.js";
 import { editorialArticles20261124 } from "./editorial-articles-2026-11-24.js";
 
 export const editorialArticlesMeta = {
-  updatedAt: "2026-11-29T22:04:00+01:00",
-  displayDate: "29 novembre 2026",
-  displayTime: "22h04",
+  updatedAt: "2026-11-30T06:28:00+01:00",
+  displayDate: "30 novembre 2026",
+  displayTime: "06h28",
   cadence: "Nouveaux dossiers originaux Parisien 90 publiés régulièrement.",
   rightsNote: "Articles originaux Parisien 90. Les sources factuelles sont citées et liées ; aucun texte tiers n'est repris."
 };
 
 export const editorialArticles = [
+  ...editorialArticles20261130,
   ...editorialArticles20261129Suite,
   ...editorialArticles20261129,
   ...editorialArticles20261128,

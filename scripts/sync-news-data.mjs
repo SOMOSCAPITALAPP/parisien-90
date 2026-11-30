@@ -155,7 +155,7 @@ const brItemPath = (item) => `/br/noticias-psg/${slugify(item.id)}/`;
 const brItemUrl = (item) => `${siteUrl}${brItemPath(item)}`;
 const editorialPath = (item) => `/dossiers-psg/${slugify(item.id)}/`;
 const editorialUrl = (item) => `${siteUrl}${editorialPath(item)}`;
-const brEditorialPath = (item) => `/br/dossies-psg/${slugify(item.id)}/`;
+const brEditorialPath = (item) => `/br/${item.isNews ? "noticias-psg" : "dossies-psg"}/${slugify(item.id)}/`;
 const brEditorialUrl = (item) => `${siteUrl}${brEditorialPath(item)}`;
 const sourceUrl = (item) => new URL(item.url, siteUrl).href;
 const currentPlayerPath = (profile) => `/joueurs-psg/${slugify(profile.id)}/`;
@@ -2359,7 +2359,7 @@ const makeBrEditorialArticlePage = (rawItem, context) => {
         "@id": `${url}#breadcrumb`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Início", item: `${siteUrl}/br/` },
-          { "@type": "ListItem", position: 2, name: "Dossiês PSG", item: `${siteUrl}/br/dossies-psg/` },
+          { "@type": "ListItem", position: 2, name: item.isNews ? "Notícias PSG" : "Dossiês PSG", item: `${siteUrl}/br/${item.isNews ? "noticias-psg" : "dossies-psg"}/` },
           { "@type": "ListItem", position: 3, name: item.title, item: url }
         ]
       },
@@ -2387,7 +2387,7 @@ const makeBrEditorialArticlePage = (rawItem, context) => {
   const internalLinks = item.internalLinks
     .map((link) => `<a href="${escapeHTML(link.url)}">${escapeHTML(link.label)}</a>`)
     .join("");
-  const body = `<nav class="breadcrumb" aria-label="Trilha de navegação"><a href="/br/">Início</a><span>/</span><a href="/br/dossies-psg/">Dossiês PSG</a><span>/</span><span>${escapeHTML(item.category)}</span></nav>
+  const body = `<nav class="breadcrumb" aria-label="Trilha de navegação"><a href="/br/">Início</a><span>/</span><a href="/br/${item.isNews ? "noticias-psg" : "dossies-psg"}/">${item.isNews ? "Notícias PSG" : "Dossiês PSG"}</a><span>/</span><span>${escapeHTML(item.category)}</span></nav>
       <article class="article-page records-page" data-share-title="${escapeHTML(item.title)}" data-share-url="${escapeHTML(path)}">
         <div class="article-hero">
           <div class="item-tags"><span>${escapeHTML(item.category)}</span><span>${escapeHTML(item.angle)}</span><span>${escapeHTML(item.readingTime)}</span></div>
@@ -2413,7 +2413,7 @@ const makeBrEditorialArticlePage = (rawItem, context) => {
       path,
       title: `${item.title} | Parisien 90 Brasil`,
       description: item.description,
-      active: "dossies",
+      active: item.isNews ? "noticias" : "dossies",
       frPath: "/dossiers-psg/",
       body,
       jsonLd,
