@@ -3358,8 +3358,20 @@ if (latestEditorial) {
   const homeFrom = home.indexOf(homeStart);
   const homeTo = home.indexOf(homeEnd, homeFrom + homeStart.length);
   if (homeFrom < 0 || homeTo < 0) throw new Error("Repères de la une manquants");
-  const hero = `<aside class="hero-news" aria-label="À la une"><span class="section-kicker">À la une</span><time class="news-date" datetime="${escapeHTML(latestEditorial.dateTime || latestEditorial.date)}">${escapeHTML(latestEditorial.dateLabel)}</time><h2><a href="${escapeHTML(editorialPath(latestEditorial))}">${escapeHTML(latestEditorial.title)}</a></h2><p>${escapeHTML(latestEditorial.deck)}</p><a href="${escapeHTML(editorialPath(latestEditorial))}">Lire l’article</a></aside>`;
-  await writeFile(homePage, home.slice(0, homeFrom + homeStart.length) + "\n        " + hero + "\n        " + home.slice(homeTo), "utf8");
+  const hero = `<article class="home-lead" aria-label="À la une"><a class="home-lead-image" href="${escapeHTML(editorialPath(latestEditorial))}" tabindex="-1" aria-hidden="true"><img src="${escapeHTML(articleVisualPath(latestEditorial))}" alt="" width="800" height="450" fetchpriority="high" /></a><div class="home-lead-copy"><span class="home-feed-kicker">À la une</span><time datetime="${escapeHTML(latestEditorial.dateTime || latestEditorial.date)}">${escapeHTML(latestEditorial.dateLabel)} · ${escapeHTML(latestEditorial.time)}</time><h2><a href="${escapeHTML(editorialPath(latestEditorial))}">${escapeHTML(latestEditorial.title)}</a></h2><p>${escapeHTML(latestEditorial.deck)}</p><a class="home-lead-link" href="${escapeHTML(editorialPath(latestEditorial))}">Lire l'article <span aria-hidden="true">&#8594;</span></a><small>Illustration</small></div></article>`;
+  const withHero = home.slice(0, homeFrom + homeStart.length) + "\n        " + hero + "\n        " + home.slice(homeTo);
+  const feedStart = "<!-- P90:home-feed:start -->";
+  const feedEnd = "<!-- P90:home-feed:end -->";
+  const feedFrom = withHero.indexOf(feedStart);
+  const feedTo = withHero.indexOf(feedEnd, feedFrom + feedStart.length);
+  if (feedFrom < 0 || feedTo < 0) throw new Error("Repères du fil d'accueil manquants");
+  const entries = [
+    ...editorialArticles.map((item) => ({ item, path: editorialPath(item), dateTime: item.dateTime || itemDateTimeISO(item) })),
+    ...publishedNewsFeed.map((item) => ({ item, path: itemPath(item), dateTime: itemDateTimeISO(item) }))
+  ].sort((a, b) => Date.parse(b.dateTime) - Date.parse(a.dateTime));
+  const rows = entries.map(({ item, path, dateTime }) => `<li class="home-feed-item"><a href="${escapeHTML(path)}"><time datetime="${escapeHTML(dateTime)}"><span>${escapeHTML(item.dateLabel || "")}</span><strong>${escapeHTML(item.time || "")}</strong></time><span class="home-feed-story"><span class="home-feed-category">${escapeHTML(item.category || "Actualité PSG")}</span><span class="home-feed-title">${escapeHTML(item.title)}</span></span><span class="home-feed-arrow" aria-hidden="true">&#8594;</span></a></li>`).join("");
+  const renderedFeed = `<ol class="home-feed-list" data-home-feed-list>${rows}</ol>`;
+  await writeFile(homePage, withHero.slice(0, feedFrom + feedStart.length) + "\n        " + renderedFeed + "\n        " + withHero.slice(feedTo), "utf8");
   for (const relativePath of ["../actualite-psg/index.html"]) {
     const page = new URL(relativePath, import.meta.url);
     const html = await readFile(page, "utf8");

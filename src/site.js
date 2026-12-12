@@ -1317,6 +1317,21 @@ normalizeLegacyMarketLinks();
 initGoogleAnalytics();
 initNewsFreshness();
 initPrimaryNavigation();
+const homeFeed = document.querySelector("[data-home-feed-list]");
+const homeFeedMore = document.querySelector("[data-home-feed-more]");
+if (homeFeed && homeFeedMore) {
+  const items = [...homeFeed.children];
+  let visibleCount = 12;
+  const renderFeed = () => {
+    items.forEach((item, index) => { item.hidden = index >= visibleCount; });
+    homeFeedMore.hidden = visibleCount >= items.length;
+  };
+  homeFeedMore.addEventListener("click", () => {
+    visibleCount += 12;
+    renderFeed();
+  });
+  renderFeed();
+}
 initHomeNews();
 initCalendarApp();
 initLongNewsFeed();
