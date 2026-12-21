@@ -18,6 +18,7 @@ import { brEditorialArticles20261216 } from "./br-editorial-articles-2026-12-16.
 import { brEditorialArticles20261217 } from "./br-editorial-articles-2026-12-17.js";
 import { brEditorialArticles20261218 } from "./br-editorial-articles-2026-12-18.js";
 import { brEditorialArticles20261219 } from "./br-editorial-articles-2026-12-19.js";
+import { brEditorialArticles20261221 } from "./br-editorial-articles-2026-12-21.js";
 import { brEditorialArticles20261128 } from "./br-editorial-articles-2026-11-28.js";
 import { brEditorialArticles20261116 } from "./br-editorial-articles-2026-11-16.js";
 import { brEditorialArticles20261121 } from "./br-editorial-articles-2026-11-21.js";
@@ -26,12 +27,13 @@ import { brEditorialArticles20261123 } from "./br-editorial-articles-2026-11-23.
 import { brEditorialArticles20261124 } from "./br-editorial-articles-2026-11-24.js";
 
 export const brEditorialArticlesMeta = {
-  updatedAt: "2026-12-19T04:30:00+01:00",
-  displayDate: "19 de dezembro de 2026",
+  updatedAt: "2026-12-21T04:37:00+01:00",
+  displayDate: "21 de dezembro de 2026",
   rightsNote: "Conteúdo original Parisien 90 Brasil. As fontes factuais são identificadas e vinculadas; nenhum texto de terceiros é reproduzido."
 };
 
 export const brEditorialArticles = [
+  ...brEditorialArticles20261221,
   ...brEditorialArticles20261219,
   ...brEditorialArticles20261218,
   ...brEditorialArticles20261217,
